@@ -1,0 +1,14 @@
+node_modules
+.next
+out
+next-env.d.ts
+*.tsbuildinfo
+.env*
+
+# env & build
+.env*
+!.env.example
+.next/
+node_modules/
+*.tsbuildinfo
+next-env.d.ts

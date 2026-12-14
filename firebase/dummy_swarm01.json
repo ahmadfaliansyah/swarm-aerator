@@ -1,0 +1,65 @@
+{
+  "devices": {
+    "swarm01": {
+      "latest": {
+        "do": 5.4,
+        "temp": 28.9,
+        "ph": 7.4,
+        "index": 64.6,
+        "class": "Baik",
+        "ts": 1797128700000
+      },
+      "history": {
+        "h01": {
+          "do": 6.1,
+          "temp": 28.2,
+          "ph": 7.5,
+          "index": 89.4,
+          "class": "Sangat Baik",
+          "ts": 1797127200000
+        },
+        "h02": {
+          "do": 5.6,
+          "temp": 28.6,
+          "ph": 7.4,
+          "index": 70.6,
+          "class": "Baik",
+          "ts": 1797127500000
+        },
+        "h03": {
+          "do": 5.0,
+          "temp": 29.0,
+          "ph": 7.4,
+          "index": 55.5,
+          "class": "Baik",
+          "ts": 1797127800000
+        },
+        "h04": {
+          "do": 4.6,
+          "temp": 29.4,
+          "ph": 7.3,
+          "index": 47.8,
+          "class": "Kurang",
+          "ts": 1797128100000
+        },
+        "h05": {
+          "do": 4.0,
+          "temp": 29.8,
+          "ph": 7.3,
+          "index": 35.0,
+          "class": "Kurang",
+          "ts": 1797128400000
+        }
+      },
+      "control": {
+        "aerator": false,
+        "by": "dummy",
+        "ts": 1797127200000
+      },
+      "status": {
+        "aerator_state": false,
+        "last_seen": 1797128700000
+      }
+    }
+  }
+}

@@ -1,0 +1,83 @@
+{
+  "box_status": {
+    "suhu": 26.4,
+    "kelembaban": 74,
+    "gas": 115,
+    "berat": 4.48,
+    "status_risiko": "Low",
+    "sisa_hari": 7,
+    "kipas_status": false
+  },
+  "history_logs": {
+    "log01": {
+      "waktu": "10:00",
+      "suhu": 26.1,
+      "kelembaban": 74,
+      "gas": 110,
+      "berat": 4.5
+    },
+    "log02": {
+      "waktu": "10:05",
+      "suhu": 26.5,
+      "kelembaban": 75,
+      "gas": 115,
+      "berat": 4.5
+    },
+    "log03": {
+      "waktu": "10:10",
+      "suhu": 27.2,
+      "kelembaban": 76,
+      "gas": 122,
+      "berat": 4.5
+    },
+    "log04": {
+      "waktu": "10:15",
+      "suhu": 28.1,
+      "kelembaban": 79,
+      "gas": 130,
+      "berat": 4.5
+    },
+    "log05": {
+      "waktu": "10:20",
+      "suhu": 28.6,
+      "kelembaban": 82,
+      "gas": 145,
+      "berat": 4.49
+    },
+    "log06": {
+      "waktu": "10:25",
+      "suhu": 28.0,
+      "kelembaban": 78,
+      "gas": 135,
+      "berat": 4.49
+    },
+    "log07": {
+      "waktu": "10:30",
+      "suhu": 27.4,
+      "kelembaban": 76,
+      "gas": 128,
+      "berat": 4.49
+    },
+    "log08": {
+      "waktu": "10:35",
+      "suhu": 26.8,
+      "kelembaban": 75,
+      "gas": 120,
+      "berat": 4.48
+    },
+    "log09": {
+      "waktu": "10:40",
+      "suhu": 26.5,
+      "kelembaban": 74,
+      "gas": 118,
+      "berat": 4.48
+    },
+    "log10": {
+      "waktu": "10:45",
+      "suhu": 26.4,
+      "kelembaban": 74,
+      "gas": 115,
+      "berat": 4.48
+    }
+  }
+}
