@@ -25,6 +25,11 @@ export interface DeviceStatus {
 }
 export interface Prediction {
   do_next?: number;
+  ph_next?: number;
+  temp_next?: number;
+  water_quality?: "Optimal" | "Waspada" | "Kritis";
+  alerts?: string[];
+  target_ts?: number;
   horizon_min?: number;
   model?: string;
   ts?: number;
