@@ -1,5 +1,6 @@
  "use client";
 import { Overview } from "@/components/Overview";
+import { PredictionCard } from "@/components/PredictionCard";
 import { useMemo, useState } from "react";
 import { AppShell } from "@/components/app-shell";
 import { useSwarm } from "@/components/SwarmDataProvider";
@@ -18,7 +19,7 @@ export default function Dashboard() {
   <div className="dashboard-toolbar"><div className="live-indicator"><span className="pulse-dot"/>{demo?"Data simulasi":"Data Firebase"} <span className="muted">• Pembaruan terakhir {latest?fmtTime(latest.ts):"—"}</span></div><span className="small-note">{error?`Koneksi: ${error}`:status?.last_seen?`Controller aktifitas terakhir tercatat`:"Menunggu data perangkat"}</span></div>
   {demo&&<div className="disclaimer"><span className="info-icon">i</span> Mode demo aktif. Hubungkan konfigurasi Firebase melalui .env.local untuk menggunakan data perangkat.</div>}
   {error&&<div className="panel" style={{color:"#b94d4d",marginBottom:14}}>Gagal membaca Firebase: {error}</div>}
-  {!ready?<div className="panel">Memuat data sensor…</div>:!latest?<div className="panel">Belum ada data sensor pada perangkat ini.</div>:<>
+  {!ready?<div className="panel">Memuat data sensor…</div>:!latest?<><div className="panel">Belum ada data sensor pada perangkat ini.</div><PredictionCard/></>:<>
    <section className="dashboard-grid dashboard-top-grid">
     <article className="quality-card"><div className="quality-card-header"><div><span className="eyebrow">FUZZY LOGIC · PENILAIAN KUALITAS AIR</span><h2>Kualitas Air</h2></div><span className="quality-tag quality-info">FIS Mamdani</span></div>
      <div className="quality-result"><div className="quality-score-ring" style={{background:`conic-gradient(#16845b 0 ${latest.index}%,#e7f3ef ${latest.index}% 100%)`}}><div><span>{latest.index.toFixed(1)}</span><small>Indeks / 100</small></div></div><div className="quality-copy"><h3>{latest.class}</h3><p>Hasil evaluasi kualitas air berdasarkan parameter DO, suhu, dan pH menggunakan Fuzzy Inference System Mamdani.</p></div></div>
@@ -30,6 +31,7 @@ export default function Dashboard() {
      <Metric label="pH Air" value={latest.ph.toFixed(1)} unit="pH" icon={<Activity/>} detail="Derajat keasaman"/>
     </div>
    </section>
+   <PredictionCard />
    <section className="panel chart-panel"><div className="section-heading"><div><h2>Tren Parameter Air</h2><p>Perubahan pembacaan sensor dalam periode terakhir</p></div><div className="segmented-control">{(["do","temp","ph"] as const).map(p=><button key={p} className={parameter===p?"selected":""} onClick={()=>setParameter(p)}>{p==="do"?"DO":p==="temp"?"Suhu":"pH"}</button>)}</div></div>
     <div className="chart-wrap"><div className="chart-summary"><div><span>PARAMETER TERPILIH</span><strong>{labels[parameter].title}</strong></div><div className="chart-current"><strong>{latest[parameter].toFixed(1)}</strong><small>{labels[parameter].unit}</small></div></div>
     <svg className="sensor-chart" viewBox="0 0 760 205"><defs><linearGradient id="trend-fill" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="#0c8992" stopOpacity=".16"/><stop offset="100%" stopColor="#0c8992" stopOpacity="0"/></linearGradient></defs>{[22,72,122,172].map(y=><line key={y} x1="38" x2="728" y1={y} y2={y} className="chart-gridline"/>)}{points&&<><polygon points={`38,172 ${points} 728,172`} fill="url(#trend-fill)"/><polyline points={points} className="chart-line"/>{values.map((v,i)=><circle key={i} cx={38+i/Math.max(values.length-1,1)*690} cy={22+(max-v)/(max-min||1)*150} r="3.5" className="chart-point"><title>{v}</title></circle>)}</>}</svg></div>
