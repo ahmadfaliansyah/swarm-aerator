@@ -31,18 +31,7 @@ export default function ControlPage(){
     <Device icon={<Gamepad2/>} name="Gamepad" desc="Kontrol gerak USV" state="Belum diverifikasi" detail="Tidak terintegrasi pada web"/>
     <p className="small-note">Pembacaan sensor terakhir: {latest?new Date(latest.ts).toLocaleString("id-ID"):"Belum tersedia"}.</p>
    </section>
-   <section className="panel"><div className="section-heading"><div><h2>Ambang Parameter</h2><p>Contoh batas untuk pemantauan dan peringatan</p></div><span className="mini-label">LOKAL</span></div>
-    <div className="threshold-form">
-     <label>DO minimum <span>mg/L</span><input type="number" step=".1" value={thresholds.do} onChange={e=>update("do",e.target.value)}/></label>
-     <label>Suhu maksimum <span>°C</span><input type="number" step=".1" value={thresholds.temperature} onChange={e=>update("temperature",e.target.value)}/></label>
-     <label>pH minimum <span>pH</span><input type="number" step=".1" value={thresholds.phMin} onChange={e=>update("phMin",e.target.value)}/></label>
-     <label>pH maksimum <span>pH</span><input type="number" step=".1" value={thresholds.phMax} onChange={e=>update("phMax",e.target.value)}/></label>
-    </div><div className="reference-note"><strong>Referensi awal (perlu validasi)</strong><p>Contoh rentang ilustratif: DO 5–8 mg/L, suhu 25–32 °C, pH 6,5–8,5. Sesuaikan dengan komoditas budidaya dan keputusan tim.</p></div>
-    <div className="panel-actions"><span className={saved?"save-success":"small-note"}>{saved?"Pengaturan tersimpan pada sesi ini.":"Belum tersimpan"}</span><button className="button button-primary" onClick={()=>setSaved(true)}>Simpan pengaturan</button></div>
-    <p className="small-note">Ambang ini masih tersimpan di antarmuka browser dan belum ditulis ke Firebase.</p>
-   </section>
-   <section className="panel"><div className="section-heading"><div><h2>Pengaturan Notifikasi</h2><p>Preferensi tampilan peringatan</p></div></div><p className="small-note">Notifikasi ambang parameter, perangkat terputus, dan data tidak valid belum memiliki layanan notifikasi backend. Status koneksi aktual ditampilkan pada panel di atas.</p></section>
-  </div>
+   </div>
  </AppShell>
 }
 function Device({icon,name,desc,state,detail}:{icon:React.ReactNode,name:string,desc:string,state:string,detail:string}){return <div className="device-row"><div className="device-icon">{icon}</div><div className="device-copy"><strong>{name}</strong><small>{desc}</small></div><div className="device-state"><span className={`status-pill ${state==="Terhubung"?"status-ok":"status-neutral"}`}><span/>{state}</span><small>{detail}</small></div></div>}

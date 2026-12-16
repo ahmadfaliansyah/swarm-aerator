@@ -21,7 +21,7 @@ export function PredictionCard() {
 
   if (!prediction) {
     return (
-      <section className="panel" style={{ marginTop: 16 }}>
+      <section className="panel" style={{ marginTop: 16, marginBottom: 16 }}>
         <div className="section-heading" style={{ marginBottom: 6 }}>
           <div>
             <span className="eyebrow">MACHINE LEARNING · PREDIKSI</span>
@@ -41,7 +41,7 @@ export function PredictionCard() {
     : null;
 
   return (
-    <section className="panel" style={{ marginTop: 16 }}>
+    <section className="panel" style={{ marginTop: 16, marginBottom: 16 }}>
       <div className="section-heading">
         <div>
           <span className="eyebrow">MACHINE LEARNING · PREDIKSI</span>
