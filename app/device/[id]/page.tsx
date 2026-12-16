@@ -1,95 +1,520 @@
-"use client";
-import { useState } from "react";
-import { useParams } from "next/navigation";
-import { useValue, relayText, isOnline } from "@/lib/devices";
-import { classify, computeIndex } from "@/lib/fis";
-import { ONLINE_THRESHOLD_SEC, isFirebaseConfigured } from "@/lib/firebase";
-import { useNow } from "@/hooks/useNow";
 
-type Row = { do?: number; temp?: number; ph?: number; index?: number; class?: string; ts?: number };
+"use client";
+
+import { useState } from "react";
+import { useParams, useRouter } from "next/navigation";
+import {
+  useValue,
+  relayText,
+  isOnline,
+} from "@/lib/devices";
+import {
+  classify,
+  computeIndex,
+} from "@/lib/fis";
+import {
+  ONLINE_THRESHOLD_SEC,
+  isFirebaseConfigured,
+} from "@/lib/firebase";
+import { useNow } from "@/hooks/useNow";
+import {
+  MiniParamChart,
+  type HistoryItem,
+  type ParamKey,
+} from "@/components/MiniParamChart";
+import { Download, ArrowLeft } from "lucide-react";
+
+type Row = {
+  do?: number;
+  temp?: number;
+  ph?: number;
+  index?: number;
+  class?: string;
+  ts?: number;
+};
+
 type Data = {
-  profile?: { name?: string; description?: string };
+  profile?: {
+    name?: string;
+    description?: string;
+  };
   latest?: Row;
   history?: Record<string, Row>;
-  status?: { last_seen?: number; mainConnected?: boolean; aeratorConnected?: boolean; relayState?: unknown };
-  prediction?: { do_next?: number; horizon_min?: number };
+  status?: {
+    last_seen?: number;
+    mainConnected?: boolean;
+    aeratorConnected?: boolean;
+    relayState?: unknown;
+  };
+  prediction?: {
+    do_next?: number;
+    horizon_min?: number;
+  };
 };
-const time = (t?: number) => (t ? new Date(t).toLocaleString("id-ID") : "-");
-const score = (r: Row) => r.index ?? (r.do != null && r.temp != null && r.ph != null ? computeIndex(r.do, r.temp, r.ph) : undefined);
+
+type Tab = "monitor" | "history";
+
+const score = (r?: Row) => {
+  if (!r) return undefined;
+
+  if (typeof r.index === "number") return r.index;
+
+  if (
+    typeof r.do === "number" &&
+    typeof r.temp === "number" &&
+    typeof r.ph === "number"
+  ) {
+    return computeIndex(r.do, r.temp, r.ph);
+  }
+
+  return undefined;
+};
+
+const formatTime = (ts?: number) => {
+  if (!ts) return "-";
+
+  return new Date(ts).toLocaleString("id-ID", {
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false,
+  });
+};
+
+const parameters: ParamKey[] = [
+  "index",
+  "do",
+  "temp",
+  "ph",
+];
 
 export default function DevicePage() {
   const { id } = useParams<{ id: string }>();
-  const { data, error } = useValue<Data>(`publicDevices/${id}`);
-  const [tab, setTab] = useState<"monitor" | "history">("monitor");
+  const router = useRouter();
+
+  const { data, error } = useValue<Data>(
+    `publicDevices/${id}`
+  );
+
+  const [tab, setTab] = useState<Tab>("monitor");
+
   const now = useNow(1000);
 
-  if (data === undefined) return <p className="p-8 text-center">Memuat data kapal…</p>;
+  if (data === undefined) {
+    return (
+      <main className="public-loading">
+        Memuat data kapal...
+      </main>
+    );
+  }
+
   const latest = data?.latest;
-  const seen = data?.status?.last_seen ?? latest?.ts;
-  const online = isOnline(data?.status?.mainConnected, seen, now, ONLINE_THRESHOLD_SEC);
-  const index = latest ? score(latest) : undefined;
+
+  const seen =
+    data?.status?.last_seen ?? latest?.ts;
+
+  const online = isOnline(
+    data?.status?.mainConnected,
+    seen,
+    now,
+    ONLINE_THRESHOLD_SEC
+  );
+
+  const index = score(latest);
+
+  const quality =
+    latest?.class ??
+    (index != null ? classify(index) : "-");
+
   const relay = data?.status?.relayState;
-  const rows = Object.values(data?.history ?? {}).sort((a, b) => (b.ts ?? 0) - (a.ts ?? 0)).slice(0, 100);
-  const asc = [...rows].reverse();
+
+  const rows = Object.values(
+    data?.history ?? {}
+  )
+    .filter((r) => r.ts != null)
+    .sort((a, b) => (b.ts ?? 0) - (a.ts ?? 0))
+    .slice(0, 100);
+
+  const ascending = [...rows].reverse();
+
+  const chartData: HistoryItem[] = ascending
+    .filter(
+      (r) =>
+        typeof r.do === "number" &&
+        typeof r.temp === "number" &&
+        typeof r.ph === "number"
+    )
+    .map((r) => ({
+      ts: r.ts ?? 0,
+      do: r.do!,
+      temp: r.temp!,
+      ph: r.ph!,
+      index: score(r) ?? 0,
+    }));
+
+  const chartLatest =
+    chartData[chartData.length - 1];
+
   function exportCsv() {
-    const csv = ["waktu,do,suhu,ph,indeks", ...asc.map((r) => [r.ts ? new Date(r.ts).toISOString() : "", r.do, r.temp, r.ph, score(r)?.toFixed(1)].join(","))].join("\n");
-    const href = URL.createObjectURL(new Blob([csv], { type: "text/csv" }));
-    Object.assign(document.createElement("a"), { href, download: `riwayat-${id}.csv` }).click();
+    const header =
+      "waktu_wib,do_mgL,suhu_C,ph,indeks,kelas,ts_ms";
+
+    const lines = ascending.map((r) => {
+      const idx = score(r);
+
+      return [
+        formatTime(r.ts),
+        r.do ?? "",
+        r.temp ?? "",
+        r.ph ?? "",
+        idx?.toFixed(1) ?? "",
+        r.class ?? (idx != null ? classify(idx) : ""),
+        r.ts ?? "",
+      ].join(",");
+    });
+
+    const csv = "\uFEFF" + [
+      header,
+      ...lines,
+    ].join("\n");
+
+    const href = URL.createObjectURL(
+      new Blob([csv], {
+        type: "text/csv;charset=utf-8",
+      })
+    );
+
+    const a = document.createElement("a");
+
+    a.href = href;
+    a.download = `riwayat-${id}.csv`;
+    a.click();
+
     URL.revokeObjectURL(href);
   }
-  const card = "rounded-2xl border border-slate-200 bg-white p-4";
+
+  const name =
+    data?.profile?.name ?? id;
+
+  const description =
+    data?.profile?.description ??
+    "Monitoring kualitas air";
+
+  const qualityClass =
+    quality.toLowerCase() === "baik" ||
+    quality.toLowerCase() === "optimal"
+      ? "good"
+      : quality.toLowerCase() === "kritis"
+        ? "critical"
+        : "warning";
+
+  const card = "public-info-card";
 
   return (
-    <main className="mx-auto min-h-screen max-w-xl px-4 py-6">
-      <header className="rounded-3xl bg-[#102c4e] p-6 text-white">
-        <h1 className="text-2xl font-bold">{data?.profile?.name ?? id}</h1>
-        <p>{data?.profile?.description}</p>
-        <p className="text-sm opacity-80">{online ? "Online" : "Offline"}, data terakhir {time(seen)}</p>
-        <p className="mt-6 text-6xl font-extrabold">{index?.toFixed(0) ?? "-"}<span className="text-lg font-medium"> / 100</span></p>
-        <p>{index != null ? `Kualitas air: ${latest?.class ?? classify(index)}` : "Data sensor belum tersedia"}</p>
-      </header>
-      {error && <p className="mt-3 text-red-700">Gagal membaca data: {error}</p>}
-      {!isFirebaseConfigured && <p className="mt-3 text-amber-700">Firebase belum dikonfigurasi (.env.local).</p>}
-      <nav className="my-4 grid grid-cols-2 gap-2">
-        {([["monitor", "Monitoring"], ["history", "Riwayat"]] as const).map(([k, label]) => (
-          <button key={k} onClick={() => setTab(k)} className={`rounded-xl py-3 font-semibold ${tab === k ? "bg-[#1677e8] text-white" : "bg-white"}`}>{label}</button>
-        ))}
-      </nav>
-      {tab === "monitor" ? (
-        <div className="grid grid-cols-3 gap-3">
-          {[["DO", latest?.do, "mg/L"], ["Suhu", latest?.temp, "°C"], ["pH", latest?.ph, ""]].map(([l, v, u]) => (
-            <div key={String(l)} className={card}><small>{l}</small><p className="text-2xl font-bold">{v ?? "-"}</p><small>{u}</small></div>
-          ))}
-          <div className={`${card} col-span-3`}>Aerator: <strong>{relayText(relay)}</strong> ({data?.status?.aeratorConnected ? "terhubung" : "tidak terhubung"})</div>
-          <div className={`${card} col-span-3`}>Prediksi DO: <strong>{data?.prediction?.do_next != null ? `${data.prediction.do_next} mg/L dalam ${data.prediction.horizon_min ?? "?"} menit` : "Belum tersedia"}</strong></div>
-        </div>
-      ) : rows.length === 0 ? (
-        <p className={card}>Belum ada riwayat. Data muncul setelah perangkat mengirim pembacaan.</p>
-      ) : (
-        <div className={card}>
-          {([["do", "DO (mg/L)"], ["temp", "Suhu (°C)"], ["ph", "pH"]] as const).map(([k, label]) => <Trend key={k} label={label} values={asc.flatMap((r) => (r[k] != null ? [r[k]!] : []))} />)}
-          <button onClick={exportCsv} className="my-3 rounded-lg border border-slate-300 px-3 py-2 text-sm">Unduh CSV</button>
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm">
-              <thead><tr><th>Waktu</th><th>DO</th><th>Suhu</th><th>pH</th><th>Indeks</th></tr></thead>
-              <tbody>{rows.map((r, i) => <tr key={i} className="border-t border-slate-100"><td className="py-2">{time(r.ts)}</td><td>{r.do}</td><td>{r.temp}</td><td>{r.ph}</td><td>{score(r)?.toFixed(0)}</td></tr>)}</tbody>
-            </table>
+    <main className="public-page">
+
+      {/* HEADER */}
+      <header className="public-hero">
+
+        <div className="public-hero-top">
+          <div>
+            <div className="public-eyebrow">
+              SWARM AERATOR · PUBLIC DEVICE VIEW
+            </div>
+
+            <h1>{name}</h1>
+
+            <div className="public-subtitle">
+              {description}
+
+              <span
+                className={`public-status ${
+                  online ? "online" : "offline"
+                }`}
+              >
+                <span />
+                {online ? "Online" : "Offline"}
+              </span>
+            </div>
           </div>
         </div>
+
+        <div className="public-score">
+          <strong>
+            {index != null ? index.toFixed(1) : "-"}
+          </strong>
+
+          <div>
+            <span>/ 100</span>
+            <span className={`quality-text ${qualityClass}`}>
+              · {quality}
+            </span>
+          </div>
+        </div>
+      </header>
+
+      {error && (
+        <div className="public-error">
+          Gagal membaca data: {error}
+        </div>
       )}
+
+      {!isFirebaseConfigured && (
+        <div className="public-error">
+          Firebase belum dikonfigurasi.
+        </div>
+      )}
+
+      {/* NAVIGATION */}
+      <nav className="public-tabs">
+        <button
+          className={tab === "monitor" ? "active" : ""}
+          onClick={() => setTab("monitor")}
+        >
+          Monitoring
+        </button>
+
+        <button
+          className={tab === "history" ? "active" : ""}
+          onClick={() => setTab("history")}
+        >
+          Riwayat
+        </button>
+      </nav>
+
+      {/* MONITORING */}
+      {tab === "monitor" && (
+        <div className="public-content">
+
+          <div className="public-metric-grid">
+
+            <MetricCard
+              label="DO"
+              value={latest?.do}
+              unit="mg/L"
+              decimals={2}
+            />
+
+            <MetricCard
+              label="Suhu air"
+              value={latest?.temp}
+              unit="°C"
+              decimals={1}
+            />
+
+            <MetricCard
+              label="pH air"
+              value={latest?.ph}
+              unit="pH"
+              decimals={2}
+            />
+
+          </div>
+
+          <div className="public-info-grid">
+
+            <section className={card}>
+              <h3>Status Aerator</h3>
+
+              <p>
+                <strong>
+                  {relayText(relay)}
+                </strong>
+                {" · "}
+                {data?.status?.aeratorConnected
+                  ? "Perangkat terpantau"
+                  : "Perangkat belum terhubung"}
+              </p>
+            </section>
+
+            <section className={card}>
+              <h3>Prediksi DO</h3>
+
+              <p>
+                {data?.prediction?.do_next != null
+                  ? `${data.prediction.do_next} mg/L dalam ${
+                      data.prediction.horizon_min ?? "?"
+                    } menit`
+                  : "Prediksi belum tersedia"}
+              </p>
+            </section>
+
+          </div>
+
+          <div className="public-footer">
+            SWARM Aerator · Public Device Monitoring
+          </div>
+
+        </div>
+      )}
+
+      {/* HISTORY */}
+      {tab === "history" && (
+        <div className="public-content">
+
+          <section className="public-history-panel">
+
+            <div className="public-history-heading">
+              <div>
+                <h2>Visualisasi Riwayat Sensor</h2>
+
+                <p>
+                  {chartData.length} pembacaan tersedia
+                </p>
+              </div>
+
+              <button
+                className="public-export-button"
+                onClick={exportCsv}
+                disabled={!rows.length}
+              >
+                <Download size={15} />
+                Ekspor CSV
+              </button>
+            </div>
+
+            {chartData.length > 0 && chartLatest ? (
+              <div className="public-chart-grid">
+                {parameters.map((param) => (
+                  <MiniParamChart
+                    key={param}
+                    param={param}
+                    data={chartData}
+                    currentVal={chartLatest[param]}
+                  />
+                ))}
+              </div>
+            ) : (
+              <div className="public-empty">
+                Belum ada pembacaan untuk ditampilkan.
+              </div>
+            )}
+
+          </section>
+
+          <section className="public-history-panel">
+
+            <div className="public-history-heading">
+              <div>
+                <h2>Data Pengukuran</h2>
+                <p>
+                  {rows.length} catatan · Urut dari pembacaan terbaru
+                </p>
+              </div>
+            </div>
+
+            {rows.length > 0 ? (
+              <div className="public-table-scroll">
+                <table className="public-table">
+                  <thead>
+                    <tr>
+                      <th>Waktu</th>
+                      <th>DO</th>
+                      <th>Suhu</th>
+                      <th>pH</th>
+                      <th>Indeks Kualitas</th>
+                      <th>Kualitas Air</th>
+                      <th>Status Data</th>
+                    </tr>
+                  </thead>
+
+                  <tbody>
+                    {rows.map((r, i) => {
+                      const idx = score(r);
+
+                      const cls =
+                        r.class ??
+                        (idx != null ? classify(idx) : "-");
+
+                      return (
+                        <tr key={`${r.ts}-${i}`}>
+                          <td>
+                            {formatTime(r.ts)} WIB
+                          </td>
+
+                          <td>
+                            {r.do?.toFixed(2) ?? "-"}
+                            <small> mg/L</small>
+                          </td>
+
+                          <td>
+                            {r.temp?.toFixed(1) ?? "-"}
+                            <small> °C</small>
+                          </td>
+
+                          <td>
+                            {r.ph?.toFixed(2) ?? "-"}
+                          </td>
+
+                          <td>
+                            {idx?.toFixed(1) ?? "-"}
+                            <small> /100</small>
+                          </td>
+
+                          <td>
+                            <span className="public-quality-tag">
+                              {cls}
+                            </span>
+                          </td>
+
+                          <td>
+                            <span className="public-valid">
+                              <span />
+                              Valid
+                            </span>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            ) : (
+              <div className="public-empty">
+                Belum ada riwayat pembacaan.
+              </div>
+            )}
+
+            <div className="public-table-footer">
+              Menampilkan maksimum 100 pembacaan terbaru.
+            </div>
+
+          </section>
+
+        </div>
+      )}
+
     </main>
   );
 }
 
-function Trend({ label, values }: { label: string; values: number[] }) {
-  if (values.length < 2) return null;
-  const min = Math.min(...values), span = Math.max(...values) - min || 1;
+
+/* METRIC CARD */
+
+function MetricCard({
+  label,
+  value,
+  unit,
+  decimals,
+}: {
+  label: string;
+  value?: number;
+  unit: string;
+  decimals: number;
+}) {
   return (
-    <figure className="mb-3">
-      <figcaption className="text-sm">{label}: {min} sampai {Math.max(...values)}</figcaption>
-      <svg viewBox="0 0 100 40" preserveAspectRatio="none" style={{ width: "100%", height: 80, color: "#1677e8" }}>
-        <polyline vectorEffect="non-scaling-stroke" points={values.map((v, i) => `${(i / (values.length - 1)) * 100},${38 - ((v - min) / span) * 36}`).join(" ")} />
-      </svg>
-    </figure>
+    <section className="public-metric-card">
+      <span>{label}</span>
+
+      <strong>
+        {value != null
+          ? value.toFixed(decimals)
+          : "-"}
+      </strong>
+
+      <small>{unit}</small>
+    </section>
   );
 }
