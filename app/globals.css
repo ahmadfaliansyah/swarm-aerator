@@ -701,6 +701,323 @@ td small { color: #96a3b2; font-size: 11px; }
 .detail-list { border-top: 1px solid var(--line); margin-bottom: 17px; }
 .detail-item { display: flex; justify-content: space-between; gap: 15px; padding: 11px 0; border-bottom: 1px solid var(--line-2); font-size: 12px; }
 
+
+/* History Charts */
+.history-charts-panel {
+  margin-bottom: 18px;
+}
+
+.history-charts-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 18px;
+  flex-wrap: wrap;
+  margin-bottom: 20px;
+}
+
+.history-range-tabs {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px;
+  background: var(--surface-secondary, #f3f5f7);
+  border-radius: 10px;
+}
+
+.history-range-tabs button {
+  border: none;
+  background: transparent;
+  padding: 8px 13px;
+  border-radius: 7px;
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-secondary, #64748b);
+  transition: all 0.2s ease;
+}
+
+.history-range-tabs button:hover {
+  background: rgba(0, 0, 0, 0.05);
+}
+
+.history-range-tabs button.active {
+  background: #ffffff;
+  color: #16845b;
+  font-weight: 600;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.09);
+}
+
+@media (max-width: 600px) {
+  .history-charts-header {
+    align-items: flex-start;
+  }
+
+  .history-range-tabs {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .history-range-tabs button {
+    flex: 1;
+    padding: 8px 5px;
+    font-size: 12px;
+  }
+}
+
+.chart-select,
+.filter-select {
+  height: 39px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background-color: #fff;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%23566980' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 12px center;
+  padding: 0 34px 0 13px;
+  color: #44556b;
+  font-size: 12px;
+  font-weight: 600;
+  outline: none;
+  appearance: none;
+  -webkit-appearance: none;
+  cursor: pointer;
+  transition: border-color .18s ease, box-shadow .18s ease;
+}
+
+.chart-select:hover,
+.filter-select:hover {
+  border-color: #c5d3e3;
+}
+
+.chart-select:focus,
+.filter-select:focus {
+  border-color: #9ac4f0;
+  box-shadow: 0 0 0 3px #1677e814;
+}
+
+
+/* =================================
+   CONTROL PAGE - INFORMATION PANELS
+================================= */
+
+/* Controller Offline Warning */
+.controller-warning {
+  display: flex;
+  align-items: flex-start;
+  gap: 13px;
+  margin-top: 16px;
+  padding: 15px 17px;
+  background: #fff9ed;
+  border: 1px solid #f5e3bd;
+  border-radius: 12px;
+}
+
+.controller-warning-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 36px;
+  height: 36px;
+  border-radius: 9px;
+  background: #fff0d3;
+  color: #b7791f;
+}
+
+.controller-warning-content {
+  flex: 1;
+  min-width: 0;
+}
+
+.controller-warning-content strong {
+  display: block;
+  margin-bottom: 5px;
+  color: #936317;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.controller-warning-content p {
+  margin: 0;
+  color: #8b7350;
+  font-size: 12px;
+  line-height: 1.7;
+}
+
+/* Firebase Information */
+.controller-info {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  margin-top: 13px;
+  padding: 2px 3px;
+  color: #8290a1;
+}
+
+.controller-info > svg {
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.controller-info p {
+  margin: 0;
+  font-size: 11px;
+  line-height: 1.8;
+}
+
+.controller-info code {
+  display: inline-block;
+  margin: 3px 4px;
+  padding: 3px 7px;
+  background: #f0f3f7;
+  border-radius: 5px;
+  color: #52647a;
+  font-size: 11px;
+  font-family: monospace;
+  overflow-wrap: anywhere;
+}
+
+/* Last Sensor Reading */
+.last-reading-info {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 20px;
+  padding: 14px 15px;
+  background: #f7f9fc;
+  border: 1px solid #edf0f4;
+  border-radius: 11px;
+}
+
+.last-reading-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  background: #eaf3ff;
+  color: #287bd1;
+}
+
+.last-reading-content {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+}
+
+.last-reading-content span {
+  color: #8793a3;
+  font-size: 11px;
+  font-weight: 500;
+}
+
+.last-reading-content strong {
+  color: #344256;
+  font-size: 13px;
+  font-weight: 650;
+  overflow-wrap: anywhere;
+}
+
+/* Responsive */
+@media (max-width: 600px) {
+  .controller-warning {
+    padding: 12px;
+  }
+
+  .last-reading-info {
+    padding: 12px;
+  }
+
+  .last-reading-content strong {
+    font-size: 12px;
+  }
+}
+
+
+/* QR Preview */
+.qr-preview-container {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 12px;
+  padding: 12px 0;
+}
+
+.qr-device-title {
+  margin: 0;
+  color: #344256;
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.qr-device-description {
+  max-width: 320px;
+  margin: 0;
+  color: #94a0af;
+  font-size: 12px;
+  line-height: 1.7;
+}
+
+.qr-box {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 16px;
+  background: #fff;
+  border: 1px solid #e5eaf0;
+  border-radius: 18px;
+}
+
+.qr-device-url {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  color: #94a0af;
+  font-size: 12px;
+  text-decoration: none;
+}
+
+.qr-device-url:hover {
+  color: #1677e8;
+}
+
+.qr-actions {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 8px;
+}
+
+.qr-actions button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+@media (max-width: 600px) {
+  .qr-actions {
+    width: 100%;
+    flex-direction: column;
+  }
+
+  .qr-actions button {
+    width: 100%;
+  }
+
+  .qr-box svg {
+    max-width: 100%;
+    height: auto;
+  }
+}
+
+
 /* Footer */
 .app-footer {
   display: flex;

@@ -4,7 +4,15 @@ import { AppShell } from "@/components/app-shell";
 import { useSwarm } from "@/components/SwarmDataProvider";
 import { ONLINE_THRESHOLD_SEC } from "@/lib/firebase";
 import { useNow } from "@/hooks/useNow";
-import { Fan, Radio, Cpu, Gamepad2 } from "lucide-react";
+import {
+  Fan,
+  Radio,
+  Cpu,
+  Gamepad2,
+  AlertTriangle,
+  Info,
+  Clock3,
+} from "lucide-react";
 export default function ControlPage(){
  const {deviceId,mode,setMode,control,status,setAerator,latest}=useSwarm(); const now=useNow(1000);
  const [busy,setBusy]=useState(false);const [error,setError]=useState("");
@@ -21,15 +29,63 @@ export default function ControlPage(){
     <div className={`aerator-control-visual ${on?"is-on":""}`}><div className="fan-symbol"><Fan/></div><span className="eyebrow">STATUS AERATOR</span><h3>{on?"Sedang Beroperasi":"Tidak Beroperasi"}</h3><p>{actual===undefined?"Menunggu laporan status perangkat":actual===on?"Status perangkat terkonfirmasi":"Menunggu konfirmasi perangkat"}</p>
      <button className={`button ${on?"button-danger":"button-primary"} aerator-toggle`} onClick={toggle} disabled={busy||mode==="AUTO"}>{busy?"Mengirim…":on?"Matikan Aerator":"Nyalakan Aerator"}</button>
     </div>
-    {error&&<p className="form-error">{error}</p>}
-    {!online&&<p className="small-note" style={{marginTop:10,color:"#a66b15"}}>Controller offline atau belum mengirim heartbeat. Perintah disimpan di Firebase dan akan diproses saat controller membaca perintah.</p>}
-    <p className="disclaimer"><span className="info-icon">i</span> Perintah ditulis ke devices/{deviceId}/control. Pastikan firmware controller membaca path tersebut.</p>
+    
+    {error && (
+    <p className="form-error">{error}</p>
+    )}
+
+    {!online && (
+    <div className="controller-warning">
+        <div className="controller-warning-icon">
+        <AlertTriangle size={19} />
+        </div>
+
+        <div className="controller-warning-content">
+        <strong>Controller Offline</strong>
+        <p>
+            Controller belum mengirim heartbeat terbaru.
+            Perintah aerator tetap disimpan di Firebase dan
+            akan diproses ketika controller kembali terhubung.
+        </p>
+        </div>
+    </div>
+    )}
+
+    <div className="controller-info">
+    <Info size={16} />
+    <p>
+        Perintah kontrol dikirim melalui Firebase pada path:
+        <code>devices/{deviceId}/control</code>
+        Pastikan firmware controller membaca path tersebut.
+    </p>
+    </div>
+
    </section>
    <section className="panel"><div className="section-heading"><div><h2>Status Koneksi</h2><p>Kondisi komunikasi perangkat</p></div></div>
     <Device icon={<Radio/>} name="Node Sensor" desc="Sensor DO, suhu, dan pH" state={online?"Terhubung":"Offline"} detail={online?"Online":"Tidak ada heartbeat terbaru"}/>
     <Device icon={<Cpu/>} name="Node Aerator" desc="Pengendali aktuator" state={actual===undefined?"Belum ada laporan":actual?"Terhubung":"Standby"} detail={actual===undefined?"Menunggu status":"Status perangkat"}/>
     <Device icon={<Gamepad2/>} name="Gamepad" desc="Kontrol gerak USV" state="Belum diverifikasi" detail="Tidak terintegrasi pada web"/>
-    <p className="small-note">Pembacaan sensor terakhir: {latest?new Date(latest.ts).toLocaleString("id-ID"):"Belum tersedia"}.</p>
+    <div className="last-reading-info">
+    <div className="last-reading-icon">
+        <Clock3 size={18} />
+    </div>
+
+    <div className="last-reading-content">
+        <span>Pembacaan Sensor Terakhir</span>
+        <strong>
+        {latest
+            ? new Date(latest.ts).toLocaleString("id-ID", {
+                day: "2-digit",
+                month: "long",
+                year: "numeric",
+                hour: "2-digit",
+                minute: "2-digit",
+                second: "2-digit",
+            }) + " WIB"
+            : "Belum tersedia"}
+        </strong>
+    </div>
+    </div>
    </section>
    </div>
  </AppShell>
