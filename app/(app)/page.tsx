@@ -7,9 +7,24 @@ import { useSwarm } from "@/components/SwarmDataProvider";
 import { fmtFull, fmtTime, styleFor } from "@/lib/quality";
 import { Activity, Thermometer, Droplets, RefreshCw, Wind } from "lucide-react";
 import { DashboardCharts } from "@/components/DashboardCharts";
+function getQualityTheme(cls?: string) {
+  const q = cls?.toLowerCase().trim() ?? "";
+
+  if (q === "sangat baik" || q === "baik" || q === "optimal") {
+    return { color: "#16845b", track: "#e7f3ef" }; // Hijau
+  }
+  if (q === "cukup" || q === "sedang" || q === "kurang baik" || q === "waspada") {
+    return { color: "#d97706", track: "#fef3c7" }; // Kuning / Amber
+  }
+  if (q === "buruk" || q === "kritis" || q === "bahaya") {
+    return { color: "#dc2626", track: "#fee2e2" }; // Merah
+  }
+  return { color: "#64748b", track: "#f1f5f9" }; // Abu-abu (fallback)
+}
 
 export default function Dashboard() {
  const { latest, history, ready, error, demo, status, deviceId, devices } = useSwarm();
+ const qualityTheme = getQualityTheme(latest?.class);
  const activeDeviceName = devices[deviceId]?.name ?? deviceId;
  const ring=latest?styleFor(latest.class):null;
  return <AppShell active="dashboard" title="Dashboard Monitoring" subtitle="Ringkasan kondisi perairan dan perangkat USV"><Overview />
@@ -32,9 +47,43 @@ export default function Dashboard() {
   {error&&<div className="panel" style={{color:"#b94d4d",marginBottom:14}}>Gagal membaca Firebase: {error}</div>}
   {!ready?<div className="panel">Memuat data sensor…</div>:!latest?<><div className="panel">Belum ada data sensor pada perangkat ini.</div><PredictionCard/></>:<>
    <section className="dashboard-grid dashboard-top-grid">
-    <article className="quality-card"><div className="quality-card-header"><div><span className="eyebrow">FUZZY LOGIC · PENILAIAN KUALITAS AIR</span><h2>Kualitas Air</h2></div><span className="quality-tag quality-info">FIS Mamdani</span></div>
-     <div className="quality-result"><div className="quality-score-ring" style={{background:`conic-gradient(#16845b 0 ${latest.index}%,#e7f3ef ${latest.index}% 100%)`}}><div><span>{latest.index.toFixed(1)}</span><small>Indeks / 100</small></div></div><div className="quality-copy"><h3>{latest.class}</h3><p>Hasil evaluasi kualitas air berdasarkan parameter DO, suhu, dan pH menggunakan Fuzzy Inference System Mamdani.</p></div></div>
-     <div className="quality-card-footer"><span><i className="legend-dot"/> Evaluasi berdasarkan DO, suhu, dan pH</span><span className="updated-label">Diperbarui {fmtTime(latest.ts)}</span></div>
+    <article className="quality-card">
+      <div className="quality-card-header">
+        <div>
+          <span className="eyebrow">FUZZY LOGIC · PENILAIAN KUALITAS AIR</span>
+          <h2>Kualitas Air</h2>
+        </div>
+        <span className="quality-tag quality-info">FIS Mamdani</span>
+      </div>
+
+      <div className="quality-result">
+        <div
+          className="quality-score-ring"
+          style={{
+            background: `conic-gradient(${qualityTheme.color} 0 ${latest.index}%, ${qualityTheme.track} ${latest.index}% 100%)`,
+          }}
+        >
+          <div>
+            <span>{latest.index.toFixed(1)}</span>
+            <small>Indeks / 100</small>
+          </div>
+        </div>
+
+        <div className="quality-copy">
+          <h3 style={{ color: qualityTheme.color }}>{latest.class}</h3>
+          <p>
+            Hasil evaluasi kualitas air berdasarkan parameter DO, suhu, dan pH
+            menggunakan Fuzzy Inference System Mamdani.
+          </p>
+        </div>
+      </div>
+
+      <div className="quality-card-footer">
+        <span>
+          <i className="legend-dot" /> Evaluasi berdasarkan DO, suhu, dan pH
+        </span>
+        <span className="updated-label">Diperbarui {fmtTime(latest.ts)}</span>
+      </div>
     </article>
     <div className="metric-grid">
      <Metric label="Dissolved Oxygen (DO)" value={latest.do.toFixed(1)} unit="mg/L" icon={<Droplets/>} detail="Oksigen terlarut"/>
