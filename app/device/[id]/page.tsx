@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState } from "react";
@@ -45,6 +44,13 @@ type Data = {
     mainConnected?: boolean;
     aeratorConnected?: boolean;
     relayState?: unknown;
+    deployment?: {
+      state?: "UNKNOWN" | "IN_WATER" | "OUT_OF_WATER";
+      active?: boolean;
+      startedAt?: number;
+      endedAt?: number;
+      updatedAt?: number;
+    };
   };
   prediction?: {
     do_next?: number;
@@ -129,6 +135,16 @@ export default function DevicePage() {
     (index != null ? classify(index) : "-");
 
   const relay = data?.status?.relayState;
+
+  const deploymentState = data?.status?.deployment?.state ?? "UNKNOWN";
+  const isInWater = deploymentState === "IN_WATER";
+  const isOutOfWater = deploymentState === "OUT_OF_WATER";
+
+  const deploymentBadge = isInWater
+    ? { label: "Sedang di Air", className: "deploy-badge deploy-in-water" }
+    : isOutOfWater
+    ? { label: "Tidak di Air", className: "deploy-badge deploy-out-water" }
+    : { label: "Status Belum Diatur", className: "deploy-badge deploy-unknown" };
 
   const rows = Object.values(
     data?.history ?? {}
@@ -237,6 +253,11 @@ export default function DevicePage() {
                 <span />
                 {online ? "Online" : "Offline"}
               </span>
+
+              <span className={deploymentBadge.className}>
+                <i className="deploy-dot" />
+                {deploymentBadge.label}
+              </span>
             </div>
           </div>
         </div>
@@ -287,6 +308,14 @@ export default function DevicePage() {
       {/* MONITORING */}
       {tab === "monitor" && (
         <div className="public-content">
+
+          {!isInWater && (
+            <div className="public-deploy-notice">
+              {isOutOfWater
+                ? `Kapal sedang tidak berada di air. Nilai yang ditampilkan merupakan data terakhir yang valid (${formatTime(latest?.ts)} WIB).`
+                : "Status operasional kapal belum diatur oleh admin."}
+            </div>
+          )}
 
           <div className="public-metric-grid">
 

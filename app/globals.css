@@ -1453,6 +1453,113 @@ td small { color: #96a3b2; font-size: 11px; }
   }
 }
 
+/* === Status Operasional & Tombol Pemantauan (Revisi 1) === */
+.dashboard-device-context {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.context-left,
+.context-right {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.context-right {
+  margin-left: auto;
+}
+
+.deploy-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.deploy-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  display: inline-block;
+}
+
+.deploy-in-water {
+  background: #e7f6ef;
+  color: #15803d;
+}
+.deploy-in-water .deploy-dot {
+  background: #16a34a;
+}
+
+.deploy-out-water {
+  background: #fef3c7;
+  color: #b45309;
+}
+.deploy-out-water .deploy-dot {
+  background: #d97706;
+}
+
+.deploy-unknown {
+  background: #f1f5f9;
+  color: #475569;
+}
+.deploy-unknown .deploy-dot {
+  background: #94a3b8;
+}
+
+.deploy-action-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 14px;
+  border-radius: 10px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  border: 1px solid transparent;
+  transition: all 0.15s ease;
+}
+
+.deploy-action-btn.btn-start {
+  background: #16845b;
+  color: #ffffff;
+}
+.deploy-action-btn.btn-start:hover {
+  background: #126d4b;
+}
+
+.deploy-action-btn.btn-stop {
+  background: #fef2f2;
+  color: #dc2626;
+  border-color: #fecaca;
+}
+.deploy-action-btn.btn-stop:hover {
+  background: #fee2e2;
+}
+
+.quality-tag.quality-muted {
+  background: #f1f5f9;
+  color: #64748b;
+}
+
+.public-deploy-notice {
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: #fef3c7;
+  color: #92400e;
+  font-size: 13px;
+  font-weight: 500;
+  border: 1px solid #fde68a;
+}
+
 /* Footer */
 .app-footer {
   display: flex;

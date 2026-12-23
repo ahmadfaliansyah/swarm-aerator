@@ -1,13 +1,16 @@
+
 {
   "rules": {
     ".read": false,
     ".write": false,
+
     "adminUsers": {
       "$uid": {
         ".read": "auth != null && (auth.uid === $uid || root.child('adminUsers').child(auth.uid).val() === true)",
         ".write": false
       }
     },
+
     "deviceRegistry": {
       ".read": "auth != null && root.child('adminUsers').child(auth.uid).val() === true",
       "$deviceId": {
@@ -15,51 +18,48 @@
         ".write": "auth != null && root.child('adminUsers').child(auth.uid).val() === true"
       }
     },
+
     "devices": {
       "$deviceId": {
         ".read": "auth != null && (root.child('adminUsers').child(auth.uid).val() === true || auth.uid === root.child('deviceRegistry').child($deviceId).child('mainAuthUid').val())",
+        ".write": "auth != null && root.child('adminUsers').child(auth.uid).val() === true",
+
         "latest": {
-          ".write": "auth != null && auth.uid === root.child('deviceRegistry').child($deviceId).child('mainAuthUid').val()"
+          ".read": "root.child('deviceRegistry').child($deviceId).child('active').val() === true",
+          ".write": "auth != null && (root.child('adminUsers').child(auth.uid).val() === true || auth.uid === root.child('deviceRegistry').child($deviceId).child('mainAuthUid').val())"
         },
+
         "history": {
-          ".write": "auth != null && auth.uid === root.child('deviceRegistry').child($deviceId).child('mainAuthUid').val()",
-          ".indexOn": [
-            "ts"
-          ]
+          ".read": "root.child('deviceRegistry').child($deviceId).child('active').val() === true",
+          ".write": "auth != null && (root.child('adminUsers').child(auth.uid).val() === true || auth.uid === root.child('deviceRegistry').child($deviceId).child('mainAuthUid').val())",
+          ".indexOn": ["ts"]
         },
+
         "status": {
-          ".write": "auth != null && auth.uid === root.child('deviceRegistry').child($deviceId).child('mainAuthUid').val()"
+          ".read": "root.child('deviceRegistry').child($deviceId).child('active').val() === true",
+          ".write": "auth != null && (root.child('adminUsers').child(auth.uid).val() === true || auth.uid === root.child('deviceRegistry').child($deviceId).child('mainAuthUid').val())"
         },
+
         "telemetry": {
-          ".write": "auth != null && auth.uid === root.child('deviceRegistry').child($deviceId).child('mainAuthUid').val()"
+          ".write": "auth != null && (root.child('adminUsers').child(auth.uid).val() === true || auth.uid === root.child('deviceRegistry').child($deviceId).child('mainAuthUid').val())"
         },
+
         "control": {
           ".read": "auth != null && (root.child('adminUsers').child(auth.uid).val() === true || auth.uid === root.child('deviceRegistry').child($deviceId).child('mainAuthUid').val())",
           ".write": "auth != null && root.child('adminUsers').child(auth.uid).val() === true"
         },
+
         "prediction": {
-          ".write": false
+          ".read": "root.child('deviceRegistry').child($deviceId).child('active').val() === true",
+          ".write": "auth != null && root.child('adminUsers').child(auth.uid).val() === true"
         }
       }
     },
+
     "publicDevices": {
       "$deviceId": {
         ".read": true,
-        "profile": {
-          ".write": "auth != null && root.child('adminUsers').child(auth.uid).val() === true"
-        },
-        "latest": {
-          ".write": "auth != null && auth.uid === root.child('deviceRegistry').child($deviceId).child('mainAuthUid').val()"
-        },
-        "history": {
-          ".write": "auth != null && auth.uid === root.child('deviceRegistry').child($deviceId).child('mainAuthUid').val()",
-          ".indexOn": [
-            "ts"
-          ]
-        },
-        "status": {
-          ".write": "auth != null && auth.uid === root.child('deviceRegistry').child($deviceId).child('mainAuthUid').val()"
-        }
+        ".write": "auth != null && (root.child('adminUsers').child(auth.uid).val() === true || auth.uid === root.child('deviceRegistry').child($deviceId).child('mainAuthUid').val())"
       }
     }
   }

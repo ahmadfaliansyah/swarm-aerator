@@ -6,6 +6,17 @@ import { DEVICE_ID, getFirebase } from "@/lib/firebase";
 import { classify, computeIndex } from "@/lib/fis";
 import { useAuth } from "./AuthProvider";
 
+export type DeploymentState = "UNKNOWN" | "IN_WATER" | "OUT_OF_WATER";
+
+export interface DeploymentStatus {
+  state: DeploymentState;
+  active: boolean;
+  startedAt?: number;
+  endedAt?: number;
+  updatedAt?: number;
+  updatedBy?: string;
+}
+
 export interface Reading {
   do: number;
   temp: number;
@@ -22,6 +33,7 @@ export interface Control {
 export interface DeviceStatus {
   aerator_state?: boolean;
   last_seen?: number;
+  deployment?: DeploymentStatus;
 }
 export interface Prediction {
   do_next?: number;
@@ -45,6 +57,8 @@ interface SwarmCtx {
   history: Reading[];
   control: Control | null;
   status: DeviceStatus | null;
+  deployment: DeploymentStatus;
+  setDeployment: (nextState: "IN_WATER" | "OUT_OF_WATER") => Promise<void>;
   prediction: Prediction | null;
   ready: boolean;
   error: string | null;
@@ -54,6 +68,22 @@ interface SwarmCtx {
 
 const Ctx = createContext<SwarmCtx | null>(null);
 const HISTORY_LIMIT = 100;
+const DEFAULT_DEPLOYMENT: DeploymentStatus = { state: "UNKNOWN", active: false };
+
+function normalizeDeployment(raw: unknown): DeploymentStatus {
+  if (!raw || typeof raw !== "object") return DEFAULT_DEPLOYMENT;
+  const obj = raw as Record<string, unknown>;
+  const state: DeploymentState =
+    obj.state === "IN_WATER" || obj.state === "OUT_OF_WATER" ? obj.state : "UNKNOWN";
+  return {
+    state,
+    active: state === "IN_WATER",
+    startedAt: typeof obj.startedAt === "number" ? obj.startedAt : undefined,
+    endedAt: typeof obj.endedAt === "number" ? obj.endedAt : undefined,
+    updatedAt: typeof obj.updatedAt === "number" ? obj.updatedAt : undefined,
+    updatedBy: typeof obj.updatedBy === "string" ? obj.updatedBy : undefined,
+  };
+}
 
 // Mengubah data mentah dari Firebase menjadi Reading. Jika ESP32 hanya mengirim do/temp/ph,
 // indeks dan kelas dihitung di sini memakai FIS (lib/fis.ts).
@@ -111,7 +141,18 @@ export function SwarmDataProvider({ children }: { children: React.ReactNode }) {
         onErr,
       ),
       onValue(ref(fb.db, `${base}/control`), (s) => { const c = s.val(); setModeState(c?.mode === "AUTO" ? "AUTO" : "MANUAL"); setControl({ aerator: c?.aerators?.aerator01?.command === "ON" }); }, onErr),
-      onValue(ref(fb.db, `${base}/status`), (s) => { const v = s.val(); const r = v?.aerators?.aerator01?.relayState; setStatus(v && { ...v, aerator_state: r === undefined || r === "UNKNOWN" ? undefined : relayOn(r), last_seen: v.main?.connected === false ? undefined : v.last_seen ?? (v.main?.connected ? Number.MAX_SAFE_INTEGER : undefined) }); }, onErr),
+      onValue(ref(fb.db, `${base}/status`), (s) => {
+        const v = s.val();
+        const r = v?.aerators?.aerator01?.relayState;
+        setStatus(
+          v && {
+            ...v,
+            aerator_state: r === undefined || r === "UNKNOWN" ? undefined : relayOn(r),
+            last_seen: v.main?.connected === false ? undefined : v.last_seen ?? (v.main?.connected ? Number.MAX_SAFE_INTEGER : undefined),
+            deployment: normalizeDeployment(v.deployment),
+          },
+        );
+      }, onErr),
       onValue(ref(fb.db, `${base}/prediction`), (s) => setPrediction(s.val() as Prediction | null), onErr),
     ];
     return () => unsubs.forEach((u) => u());
@@ -135,7 +176,7 @@ export function SwarmDataProvider({ children }: { children: React.ReactNode }) {
     const first = make(now, tick.current++);
     setHistory([...seed, first]);
     setLatest(first);
-    setStatus({ aerator_state: false, last_seen: now });
+    setStatus({ aerator_state: false, last_seen: now, deployment: { state: "OUT_OF_WATER", active: false, updatedAt: now } });
     setControl({ aerator: false, by: "demo", ts: now });
     setReady(true);
 
@@ -147,6 +188,45 @@ export function SwarmDataProvider({ children }: { children: React.ReactNode }) {
     }, 4000);
     return () => clearInterval(id);
   }, [fb]);
+
+  const deployment = useMemo<DeploymentStatus>(
+    () => status?.deployment ?? DEFAULT_DEPLOYMENT,
+    [status?.deployment],
+  );
+
+  const setDeployment = useCallback(
+    async (nextState: "IN_WATER" | "OUT_OF_WATER") => {
+      const now = Date.now();
+      const payload: DeploymentStatus =
+        nextState === "IN_WATER"
+          ? {
+              state: "IN_WATER",
+              active: true,
+              startedAt: now,
+              updatedAt: now,
+              updatedBy: user?.uid ?? "admin",
+            }
+          : {
+              state: "OUT_OF_WATER",
+              active: false,
+              ...(deployment.startedAt ? { startedAt: deployment.startedAt } : {}),
+              endedAt: now,
+              updatedAt: now,
+              updatedBy: user?.uid ?? "admin",
+            };
+
+      if (!fb) {
+        setStatus((s) => ({ ...(s ?? {}), deployment: payload }));
+        return;
+      }
+
+      await update(ref(fb.db), {
+        [`devices/${deviceId}/status/deployment`]: payload,
+        [`publicDevices/${deviceId}/status/deployment`]: payload,
+      });
+    },
+    [fb, deviceId, user?.uid, deployment.startedAt],
+  );
 
   const setAerator = useCallback(
     async (on: boolean) => {
@@ -166,8 +246,25 @@ export function SwarmDataProvider({ children }: { children: React.ReactNode }) {
   );
 
   const value = useMemo(
-    () => ({ deviceId, setDeviceId, devices, mode, setMode, latest, history, control, status, prediction, ready, error, demo, setAerator }),
-    [deviceId, devices, mode, setMode, latest, history, control, status, prediction, ready, error, demo, setAerator],
+    () => ({
+      deviceId,
+      setDeviceId,
+      devices,
+      mode,
+      setMode,
+      latest,
+      history,
+      control,
+      status,
+      deployment,
+      setDeployment,
+      prediction,
+      ready,
+      error,
+      demo,
+      setAerator,
+    }),
+    [deviceId, devices, mode, setMode, latest, history, control, status, deployment, setDeployment, prediction, ready, error, demo, setAerator],
   );
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
