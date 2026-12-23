@@ -3,7 +3,13 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { limitToLast, onValue, orderByChild, query, ref, serverTimestamp, set, update, type DataSnapshot } from "firebase/database";
 import { relayOn, useValue, type Device } from "@/lib/devices";
 import { DEVICE_ID, getFirebase } from "@/lib/firebase";
-import { classify, computeIndex } from "@/lib/fis";
+import {
+  classify,
+  computeIndex,
+  DEFAULT_DISPLAY_THRESHOLDS,
+  normalizeThresholds,
+  type DisplayThresholds,
+} from "@/lib/fis";
 import { useAuth } from "./AuthProvider";
 
 export type DeploymentState = "UNKNOWN" | "IN_WATER" | "OUT_OF_WATER";
@@ -59,6 +65,8 @@ interface SwarmCtx {
   status: DeviceStatus | null;
   deployment: DeploymentStatus;
   setDeployment: (nextState: "IN_WATER" | "OUT_OF_WATER") => Promise<void>;
+  displayThresholds: DisplayThresholds;
+  setDisplayThresholds: (next: Pick<DisplayThresholds, "buruk" | "kurang" | "baik">) => Promise<void>;
   prediction: Prediction | null;
   ready: boolean;
   error: string | null;
@@ -108,6 +116,7 @@ export function SwarmDataProvider({ children }: { children: React.ReactNode }) {
   const [history, setHistory] = useState<Reading[]>([]);
   const [control, setControl] = useState<Control | null>(null);
   const [status, setStatus] = useState<DeviceStatus | null>(null);
+  const [displayThresholds, setDisplayThresholdsState] = useState<DisplayThresholds>(DEFAULT_DISPLAY_THRESHOLDS);
   const [prediction, setPrediction] = useState<Prediction | null>(null);
   const [ready, setReady] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -124,7 +133,13 @@ export function SwarmDataProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     if (!fb || !user) return;
     const base = `devices/${deviceId}`;
-    setLatest(null); setHistory([]); setControl(null); setStatus(null); setPrediction(null); setError(null);
+    setLatest(null);
+    setHistory([]);
+    setControl(null);
+    setStatus(null);
+    setDisplayThresholdsState(DEFAULT_DISPLAY_THRESHOLDS);
+    setPrediction(null);
+    setError(null);
     const onErr = (e: Error) => setError(e.message);
     const unsubs = [
       onValue(ref(fb.db, `${base}/latest`), (s) => { setLatest(normalize(s.val())); setReady(true); setError(null); }, onErr),
@@ -152,6 +167,9 @@ export function SwarmDataProvider({ children }: { children: React.ReactNode }) {
             deployment: normalizeDeployment(v.deployment),
           },
         );
+      }, onErr),
+      onValue(ref(fb.db, `${base}/config/displayThresholds`), (s) => {
+        setDisplayThresholdsState(normalizeThresholds(s.val()));
       }, onErr),
       onValue(ref(fb.db, `${base}/prediction`), (s) => setPrediction(s.val() as Prediction | null), onErr),
     ];
@@ -228,11 +246,33 @@ export function SwarmDataProvider({ children }: { children: React.ReactNode }) {
     [fb, deviceId, user?.uid, deployment.startedAt],
   );
 
+  const setDisplayThresholds = useCallback(
+    async (next: Pick<DisplayThresholds, "buruk" | "kurang" | "baik">) => {
+      const payload: DisplayThresholds = {
+        buruk: next.buruk,
+        kurang: next.kurang,
+        baik: next.baik,
+        updatedAt: Date.now(),
+        updatedBy: user?.uid ?? "admin",
+      };
+
+      if (!fb) {
+        setDisplayThresholdsState(payload);
+        return;
+      }
+
+      await update(ref(fb.db), {
+        [`devices/${deviceId}/config/displayThresholds`]: payload,
+        [`publicDevices/${deviceId}/config/displayThresholds`]: payload,
+      });
+    },
+    [fb, deviceId, user?.uid],
+  );
+
   const setAerator = useCallback(
     async (on: boolean) => {
       if (!fb) {
         setControl({ aerator: on, by: "demo", ts: Date.now() });
-        // Simulasi konfirmasi dari perangkat setelah ±1,2 detik.
         setTimeout(() => setStatus((s) => ({ ...(s ?? {}), aerator_state: on })), 1200);
         return;
       }
@@ -258,13 +298,33 @@ export function SwarmDataProvider({ children }: { children: React.ReactNode }) {
       status,
       deployment,
       setDeployment,
+      displayThresholds,
+      setDisplayThresholds,
       prediction,
       ready,
       error,
       demo,
       setAerator,
     }),
-    [deviceId, devices, mode, setMode, latest, history, control, status, deployment, setDeployment, prediction, ready, error, demo, setAerator],
+    [
+      deviceId,
+      devices,
+      mode,
+      setMode,
+      latest,
+      history,
+      control,
+      status,
+      deployment,
+      setDeployment,
+      displayThresholds,
+      setDisplayThresholds,
+      prediction,
+      ready,
+      error,
+      demo,
+      setAerator,
+    ],
   );
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

@@ -73,10 +73,52 @@ export function computeIndex(doVal: number, temp: number, ph: number): number {
 
 export type QualityClass = "Buruk" | "Kurang" | "Baik" | "Sangat Baik";
 
-/** Batas kelas: ≤20 Buruk; >20–50 Kurang; >50–80 Baik; >80 Sangat Baik. */
-export function classify(index: number): QualityClass {
-  if (index <= 20) return "Buruk";
-  if (index <= 50) return "Kurang";
-  if (index <= 80) return "Baik";
+export interface DisplayThresholds {
+  buruk: number;
+  kurang: number;
+  baik: number;
+  updatedAt?: number;
+  updatedBy?: string;
+}
+
+export const DEFAULT_DISPLAY_THRESHOLDS: DisplayThresholds = {
+  buruk: 20,
+  kurang: 50,
+  baik: 80,
+};
+
+export function normalizeThresholds(raw: unknown): DisplayThresholds {
+  if (!raw || typeof raw !== "object") return DEFAULT_DISPLAY_THRESHOLDS;
+  const obj = raw as Record<string, unknown>;
+  const buruk = Number(obj.buruk);
+  const kurang = Number(obj.kurang);
+  const baik = Number(obj.baik);
+
+  if (
+    ![buruk, kurang, baik].every(Number.isFinite) ||
+    buruk <= 0 ||
+    baik >= 100 ||
+    !(buruk < kurang && kurang < baik)
+  ) {
+    return DEFAULT_DISPLAY_THRESHOLDS;
+  }
+
+  return {
+    buruk,
+    kurang,
+    baik,
+    updatedAt: typeof obj.updatedAt === "number" ? obj.updatedAt : undefined,
+    updatedBy: typeof obj.updatedBy === "string" ? obj.updatedBy : undefined,
+  };
+}
+
+/** Batas kelas default FIS v0.3: ≤20 Buruk; >20–50 Kurang; >50–80 Baik; >80 Sangat Baik. */
+export function classify(
+  index: number,
+  thresholds: Pick<DisplayThresholds, "buruk" | "kurang" | "baik"> = DEFAULT_DISPLAY_THRESHOLDS,
+): QualityClass {
+  if (index <= thresholds.buruk) return "Buruk";
+  if (index <= thresholds.kurang) return "Kurang";
+  if (index <= thresholds.baik) return "Baik";
   return "Sangat Baik";
 }

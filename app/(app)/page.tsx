@@ -4,6 +4,7 @@ import { PredictionCard } from "@/components/PredictionCard";
 import { useState } from "react";
 import { AppShell } from "@/components/app-shell";
 import { useSwarm } from "@/components/SwarmDataProvider";
+import { classify } from "@/lib/fis";
 import { fmtFull, fmtTime } from "@/lib/quality";
 import { Activity, Thermometer, Droplets, Wind, Play, Square } from "lucide-react";
 import { DashboardCharts } from "@/components/DashboardCharts";
@@ -14,7 +15,7 @@ function getQualityTheme(cls?: string) {
   if (q === "sangat baik" || q === "baik" || q === "optimal") {
     return { color: "#16845b", track: "#e7f3ef" }; // Hijau
   }
-  if (q === "cukup" || q === "sedang" || q === "kurang baik" || q === "waspada") {
+  if (q === "cukup" || q === "sedang" || q === "kurang" || q === "kurang baik" || q === "waspada") {
     return { color: "#d97706", track: "#fef3c7" }; // Kuning / Amber
   }
   if (q === "buruk" || q === "kritis" || q === "bahaya") {
@@ -24,7 +25,18 @@ function getQualityTheme(cls?: string) {
 }
 
 export default function Dashboard() {
-  const { latest, history, ready, error, demo, deviceId, devices, deployment, setDeployment } = useSwarm();
+  const {
+    latest,
+    history,
+    ready,
+    error,
+    demo,
+    deviceId,
+    devices,
+    deployment,
+    setDeployment,
+    displayThresholds,
+  } = useSwarm();
   const [savingDeployment, setSavingDeployment] = useState(false);
 
   const deploymentState = deployment.state;
@@ -43,7 +55,8 @@ export default function Dashboard() {
     }
   };
 
-  const qualityTheme = getQualityTheme(latest?.class);
+  const displayClass = latest ? classify(latest.index, displayThresholds) : "";
+  const qualityTheme = getQualityTheme(displayClass);
   const activeDeviceName = devices[deviceId]?.name ?? deviceId;
 
   const deploymentBadge = isInWater
@@ -155,7 +168,7 @@ export default function Dashboard() {
                 </div>
 
                 <div className="quality-copy">
-                  <h3 style={{ color: qualityTheme.color }}>{latest.class}</h3>
+                  <h3 style={{ color: qualityTheme.color }}>{displayClass}</h3>
                   <p>
                     {isInWater
                       ? "Hasil evaluasi kualitas air berdasarkan parameter DO, suhu, dan pH menggunakan Fuzzy Inference System Mamdani."

@@ -10,6 +10,7 @@ import {
 import {
   classify,
   computeIndex,
+  normalizeThresholds,
 } from "@/lib/fis";
 import {
   ONLINE_THRESHOLD_SEC,
@@ -21,7 +22,7 @@ import {
   type HistoryItem,
   type ParamKey,
 } from "@/components/MiniParamChart";
-import { Download, ArrowLeft } from "lucide-react";
+import { Download } from "lucide-react";
 
 type Row = {
   do?: number;
@@ -39,6 +40,13 @@ type Data = {
   };
   latest?: Row;
   history?: Record<string, Row>;
+  config?: {
+    displayThresholds?: {
+      buruk?: number;
+      kurang?: number;
+      baik?: number;
+    };
+  };
   status?: {
     last_seen?: number;
     mainConnected?: boolean;
@@ -130,9 +138,12 @@ export default function DevicePage() {
 
   const index = score(latest);
 
+  const thresholds = normalizeThresholds(data?.config?.displayThresholds);
+
   const quality =
-    latest?.class ??
-    (index != null ? classify(index) : "-");
+    index != null
+      ? classify(index, thresholds)
+      : (latest?.class ?? "-");
 
   const relay = data?.status?.relayState;
 
@@ -175,10 +186,12 @@ export default function DevicePage() {
 
   function exportCsv() {
     const header =
-      "waktu_wib,do_mgL,suhu_C,ph,indeks,kelas,ts_ms";
+      "waktu_wib,do_mgL,suhu_C,ph,indeks,kategori_asli,kategori_tampilan,ts_ms";
 
     const lines = ascending.map((r) => {
       const idx = score(r);
+      const originalClass = r.class ?? (idx != null ? classify(idx) : "");
+      const displayClass = idx != null ? classify(idx, thresholds) : originalClass;
 
       return [
         formatTime(r.ts),
@@ -186,7 +199,8 @@ export default function DevicePage() {
         r.temp ?? "",
         r.ph ?? "",
         idx?.toFixed(1) ?? "",
-        r.class ?? (idx != null ? classify(idx) : ""),
+        originalClass,
+        displayClass,
         r.ts ?? "",
       ].join(",");
     });
@@ -218,11 +232,11 @@ export default function DevicePage() {
     data?.profile?.description ??
     "Monitoring kualitas air";
 
+  const qLower = quality.toLowerCase();
   const qualityClass =
-    quality.toLowerCase() === "baik" ||
-    quality.toLowerCase() === "optimal"
+    qLower === "sangat baik" || qLower === "baik" || qLower === "optimal"
       ? "good"
-      : quality.toLowerCase() === "kritis"
+      : qLower === "buruk" || qLower === "kritis"
         ? "critical"
         : "warning";
 
@@ -454,8 +468,9 @@ export default function DevicePage() {
                       const idx = score(r);
 
                       const cls =
-                        r.class ??
-                        (idx != null ? classify(idx) : "-");
+                        idx != null
+                          ? classify(idx, thresholds)
+                          : (r.class ?? "-");
 
                       return (
                         <tr key={`${r.ts}-${i}`}>
