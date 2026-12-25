@@ -3,12 +3,13 @@ import Link from "next/link";
 import { useState } from "react";
 import { useAuth } from "./AuthProvider";
 import { useSwarm } from "./SwarmDataProvider";
-import { LayoutDashboard, History, SlidersHorizontal, LogOut, QrCode, Waves } from "lucide-react";
+import { LayoutDashboard, History, SlidersHorizontal, Navigation, LogOut, QrCode, Waves } from "lucide-react";
 
 const navItems = [
   { href: "/", key: "dashboard", label: "Dashboard", icon: LayoutDashboard },
   { href: "/riwayat", key: "history", label: "Riwayat", icon: History },
   { href: "/control", key: "control", label: "Kontrol", icon: SlidersHorizontal },
+  { href: "/navigation", key: "navigation", label: "Navigasi", icon: Navigation },
   { href: "/qr", key: "qr", label: "Perangkat", icon: QrCode },
 ] as const;
 
@@ -19,7 +20,7 @@ export function AppShell({
   subtitle,
 }: {
   children: React.ReactNode;
-  active: "dashboard" | "history" | "control" | "qr";
+  active: "dashboard" | "history" | "control" | "navigation" | "qr";
   title: string;
   subtitle: string;
 }) {

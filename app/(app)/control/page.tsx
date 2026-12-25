@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import { AppShell } from "@/components/app-shell";
 import { useSwarm } from "@/components/SwarmDataProvider";
 import { ONLINE_THRESHOLD_SEC } from "@/lib/firebase";
@@ -8,7 +9,6 @@ import {
   Fan,
   Radio,
   Cpu,
-  Gamepad2,
   AlertTriangle,
   Info,
   Clock3,
@@ -129,6 +129,24 @@ const handleResetDefault = async () => {
       title="Kontrol & Pengaturan"
       subtitle="Pantau perangkat dan kelola pengaturan sistem"
     >
+      <section className="panel" style={{ marginBottom: 20 }}>
+        <div className="section-heading">
+          <div>
+            <h2>Remote Control USV</h2>
+            <p>Kontrol pergerakan USV langsung dari halaman web melalui Firebase.</p>
+          </div>
+          <Link href="/navigation" className="button button-primary">
+            <span style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
+              Buka Remote Control <span aria-hidden="true">→</span>
+            </span>
+          </Link>
+        </div>
+        <p style={{ color: "var(--muted, #64748b)", fontSize: 13, marginTop: 8 }}>
+          Gunakan halaman ini untuk pengujian navigasi maju, mundur, kiri, kanan, dan STOP.
+          Pastikan perangkat uji yang dipilih benar sebelum mengirim perintah.
+        </p>
+      </section>
+
       <div className="control-grid">
         {/* KOLOM KIRI: Kontrol Aerator */}
         <section className="panel control-main-panel">
@@ -242,14 +260,6 @@ const handleResetDefault = async () => {
               }
               detail={actual === undefined ? "Menunggu status" : "Status perangkat"}
             />
-            <Device
-              icon={<Gamepad2 />}
-              name="Gamepad"
-              desc="Kontrol gerak USV"
-              state="Belum diverifikasi"
-              detail="Tidak terintegrasi pada web"
-            />
-
             <div className="last-reading-info">
               <div className="last-reading-icon">
                 <Clock3 size={18} />
