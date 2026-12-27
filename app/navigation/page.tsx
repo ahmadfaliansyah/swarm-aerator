@@ -1,4 +1,11 @@
+// =========================================================
+// ATUR UKURAN TAMPILAN DI SINI (cukup ubah angka ini saja)
+// 1.0 = normal | 0.85 = lebih ringkas | 1.15 = lebih besar
+// =========================================================
 "use client";
+
+const UI_SCALE_MOBILE = 0.9;   // Skala di layar HP
+const UI_SCALE_DESKTOP = 1.0; // Skala di layar Laptop/PC
 
 import { useEffect, useRef, useState } from "react";
 import { get, ref, set } from "firebase/database";
@@ -22,26 +29,26 @@ const SPEED_CONFIG: Record<
   1: {
     label: "Speed 1 • Lambat",
     subtitle: "Manuver halus & hemat daya",
+    scale: 0.2,
+    basePower: 20,
+    turnLow: 10,
+    pulseRange: "1400–1600 µs",
+  },
+  2: {
+    label: "Speed 2 • Sedang",
+    subtitle: "Kecepatan jelajah normal",
     scale: 0.4,
     basePower: 40,
     turnLow: 20,
     pulseRange: "1300–1700 µs",
   },
-  2: {
-    label: "Speed 2 • Sedang",
-    subtitle: "Kecepatan jelajah normal",
-    scale: 0.7,
-    basePower: 70,
-    turnLow: 35,
-    pulseRange: "1150–1850 µs",
-  },
   3: {
     label: "Speed 3 • Kencang",
-    subtitle: "Dorongan penuh (maksimal)",
-    scale: 1.0,
-    basePower: 100,
-    turnLow: 50,
-    pulseRange: "1000–2000 µs",
+    subtitle: "Batas aman maks (+300 µs)",
+    scale: 0.6,
+    basePower: 60,
+    turnLow: 30,
+    pulseRange: "1200–1800 µs",
   },
 };
 
@@ -193,6 +200,13 @@ export default function NavigationControlPage() {
 
   const previewPowers = computeThrusterPowers(command, speedLevel);
 
+  const scaleCss = `
+    .nav-responsive { --s: ${UI_SCALE_MOBILE}; }
+    @media (min-width: 1024px) {
+      .nav-responsive { --s: ${UI_SCALE_DESKTOP}; }
+    }
+  `;
+
   const controlButton = (label: string, value: Command, icon: string) => (
     <button
       onPointerDown={(e) => {
@@ -204,106 +218,216 @@ export default function NavigationControlPage() {
         if (activeCommand.current === value) stopCommand();
       }}
       onPointerCancel={stopCommand}
-      className="rounded-xl border p-5 text-center font-semibold
+      style={{
+        padding: "calc(18px * var(--s))",
+        fontSize: "calc(14px * var(--s))",
+      }}
+      className="rounded-xl border text-center font-semibold
                  bg-blue-600 text-white active:bg-blue-800
                  select-none touch-none"
     >
-      <div className="text-3xl">{icon}</div>
+      <div style={{ fontSize: "calc(28px * var(--s))", lineHeight: 1.1 }}>
+        {icon}
+      </div>
       {label}
     </button>
   );
 
   return (
-    <main className="mx-auto max-w-xl space-y-6 p-5">
-      <div>
-        <h1 className="text-2xl font-bold">USV Navigation Control</h1>
-        <p className="text-sm text-gray-500">Perangkat: {DEVICE_ID}</p>
-      </div>
+    <main
+      className="nav-responsive mx-auto max-w-xl lg:max-w-5xl"
+      style={{ padding: "calc(20px * var(--s))" }}
+    >
+      <style>{scaleCss}</style>
 
-      <section className="rounded-xl border p-4 space-y-3">
-        <div className="flex items-center justify-between">
-          <h2 className="font-bold">Kecepatan Thruster</h2>
-          <span className="text-xs font-medium text-gray-500">
-            {SPEED_CONFIG[speedLevel].pulseRange}
-          </span>
-        </div>
-
-        <div className="grid grid-cols-3 gap-2">
-          {([1, 2, 3] as SpeedLevel[]).map((level) => {
-            const active = speedLevel === level;
-            const cfg = SPEED_CONFIG[level];
-            return (
-              <button
-                key={level}
-                type="button"
-                onClick={() => handleSelectSpeed(level)}
-                className={`rounded-xl border p-3 text-left transition ${
-                  active
-                    ? "border-blue-600 bg-blue-600 text-white"
-                    : "border-gray-300 bg-white text-gray-900 hover:bg-gray-50"
-                }`}
-              >
-                <div className="text-base font-bold">Speed {level}</div>
-                <div className={`text-xs ${active ? "text-blue-100" : "text-gray-500"}`}>
-                  {cfg.subtitle}
-                </div>
-              </button>
-            );
-          })}
-        </div>
-
-        <p className="text-xs text-gray-500">
-          Target daya saat ini — Kiri: {previewPowers.leftPower}% • Kanan: {previewPowers.rightPower}%
-        </p>
-      </section>
-
-      <div className="grid grid-cols-3 gap-3">
-        <div />
-        {controlButton("MAJU", "FORWARD", "↑")}
-        <div />
-
-        {controlButton("KIRI", "LEFT", "←")}
-
-        <button
-          onPointerDown={(e) => {
-            e.preventDefault();
-            stopCommand();
-          }}
-          className="rounded-xl bg-red-600 p-5 font-bold text-white"
+      {/* HEADER */}
+      <div style={{ marginBottom: "calc(20px * var(--s))" }}>
+        <h1
+          className="font-bold"
+          style={{ fontSize: "calc(24px * var(--s))" }}
         >
-          STOP
-        </button>
-
-        {controlButton("KANAN", "RIGHT", "→")}
-
-        <div />
-        {controlButton("MUNDUR", "BACKWARD", "↓")}
-        <div />
+          USV Navigation Control
+        </h1>
+        <p
+          className="text-gray-500"
+          style={{ fontSize: "calc(13px * var(--s))" }}
+        >
+          Perangkat: {DEVICE_ID}
+        </p>
       </div>
 
-      <section className="rounded-xl border p-4 space-y-2">
-        <h2 className="font-bold">Status Perintah</h2>
-        <p>Perintah aktif: {command}</p>
-        <p>Level kecepatan: Speed {speedLevel} ({SPEED_CONFIG[speedLevel].label})</p>
-        <p className="text-sm text-gray-500">{message}</p>
-      </section>
+      {/* GRID RESPONSIVE: 1 kolom di HP, 2 kolom di Laptop (lg:) */}
+      <div
+        className="grid grid-cols-1 lg:grid-cols-12 items-start"
+        style={{ gap: "calc(20px * var(--s))" }}
+      >
+        {/* KOLOM KIRI: SPEED & D-PAD */}
+        <div
+          className="lg:col-span-7 flex flex-col"
+          style={{ gap: "calc(18px * var(--s))" }}
+        >
+          <section
+            className="rounded-xl border bg-white"
+            style={{ padding: "calc(16px * var(--s))" }}
+          >
+            <div
+              className="flex items-center justify-between"
+              style={{ marginBottom: "calc(10px * var(--s))" }}
+            >
+              <h2
+                className="font-bold"
+                style={{ fontSize: "calc(16px * var(--s))" }}
+              >
+                Kecepatan Thruster
+              </h2>
+              <span
+                className="font-medium text-gray-500"
+                style={{ fontSize: "calc(12px * var(--s))" }}
+              >
+                {SPEED_CONFIG[speedLevel].pulseRange}
+              </span>
+            </div>
 
-      <section className="rounded-xl border p-4 space-y-2">
-        <h2 className="font-bold">Output ESP32</h2>
+            <div
+              className="grid grid-cols-3"
+              style={{ gap: "calc(8px * var(--s))" }}
+            >
+              {([1, 2, 3] as SpeedLevel[]).map((level) => {
+                const active = speedLevel === level;
+                const cfg = SPEED_CONFIG[level];
+                return (
+                  <button
+                    key={level}
+                    type="button"
+                    onClick={() => handleSelectSpeed(level)}
+                    style={{ padding: "calc(12px * var(--s))" }}
+                    className={`rounded-xl border text-left transition ${
+                      active
+                        ? "border-blue-600 bg-blue-600 text-white"
+                        : "border-gray-300 bg-white text-gray-900 hover:bg-gray-50"
+                    }`}
+                  >
+                    <div
+                      className="font-bold"
+                      style={{ fontSize: "calc(15px * var(--s))" }}
+                    >
+                      Speed {level}
+                    </div>
+                    <div
+                      className={active ? "text-blue-100" : "text-gray-500"}
+                      style={{ fontSize: "calc(11px * var(--s))" }}
+                    >
+                      {cfg.subtitle}
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
 
-        {status ? (
-          <>
-            <p>Perintah: {status.command}</p>
-            <p>Thruster kiri: {status.leftPower}%</p>
-            <p>Thruster kanan: {status.rightPower}%</p>
-            <p>ESC kiri: {status.leftPulse} µs</p>
-            <p>ESC kanan: {status.rightPulse} µs</p>
-            <p>Failsafe: {String(status.failsafe)}</p>
-          </>
-        ) : (
-          <p className="text-gray-500">Belum menerima status ESP32.</p>
-        )}
-      </section>
+            <p
+              className="text-gray-500"
+              style={{
+                fontSize: "calc(12px * var(--s))",
+                marginTop: "calc(10px * var(--s))",
+              }}
+            >
+              Target daya saat ini — Kiri: {previewPowers.leftPower}% • Kanan:{" "}
+              {previewPowers.rightPower}%
+            </p>
+          </section>
+
+          <div
+            className="grid grid-cols-3"
+            style={{ gap: "calc(12px * var(--s))" }}
+          >
+            <div />
+            {controlButton("MAJU", "FORWARD", "↑")}
+            <div />
+
+            {controlButton("KIRI", "LEFT", "←")}
+
+            <button
+              onPointerDown={(e) => {
+                e.preventDefault();
+                stopCommand();
+              }}
+              style={{
+                padding: "calc(18px * var(--s))",
+                fontSize: "calc(16px * var(--s))",
+              }}
+              className="rounded-xl bg-red-600 font-bold text-white select-none touch-none"
+            >
+              STOP
+            </button>
+
+            {controlButton("KANAN", "RIGHT", "→")}
+
+            <div />
+            {controlButton("MUNDUR", "BACKWARD", "↓")}
+            <div />
+          </div>
+        </div>
+
+        {/* KOLOM KANAN: OUTPUT ESP32 & STATUS PERINTAH */}
+        <div
+          className="lg:col-span-5 lg:sticky lg:top-5 flex flex-col"
+          style={{ gap: "calc(16px * var(--s))" }}
+        >
+          <section
+            className="rounded-xl border bg-white space-y-2"
+            style={{
+              padding: "calc(16px * var(--s))",
+              fontSize: "calc(14px * var(--s))",
+            }}
+          >
+            <h2
+              className="font-bold"
+              style={{ fontSize: "calc(16px * var(--s))" }}
+            >
+              Output ESP32
+            </h2>
+
+            {status ? (
+              <>
+                <p>Perintah: {status.command}</p>
+                <p>Thruster kiri: {status.leftPower}%</p>
+                <p>Thruster kanan: {status.rightPower}%</p>
+                <p>ESC kiri: {status.leftPulse} µs</p>
+                <p>ESC kanan: {status.rightPulse} µs</p>
+                <p>Failsafe: {String(status.failsafe)}</p>
+              </>
+            ) : (
+              <p className="text-gray-500">Belum menerima status ESP32.</p>
+            )}
+          </section>
+
+          <section
+            className="rounded-xl border bg-white space-y-2"
+            style={{
+              padding: "calc(16px * var(--s))",
+              fontSize: "calc(14px * var(--s))",
+            }}
+          >
+            <h2
+              className="font-bold"
+              style={{ fontSize: "calc(16px * var(--s))" }}
+            >
+              Status Perintah
+            </h2>
+            <p>Perintah aktif: {command}</p>
+            <p>
+              Level kecepatan: Speed {speedLevel} (
+              {SPEED_CONFIG[speedLevel].label})
+            </p>
+            <p
+              className="text-gray-500"
+              style={{ fontSize: "calc(13px * var(--s))" }}
+            >
+              {message}
+            </p>
+          </section>
+        </div>
+      </div>
     </main>
   );
 }
